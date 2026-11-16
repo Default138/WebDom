@@ -1,18 +1,18 @@
 <?php
+
 require_once(__DIR__ . "/../controller/DisciplinaController.php");
 
-header('Content-Type: application/json; charset=utf-8');
+//1- Entrada - ID do Curso
+$idCurso = 0;
+if(isset($_GET["id_curso"]))
+    $idCurso = $_GET["id_curso"];
 
-//1 - Entrada - ID do Curso
-$idCurso = isset($_GET['id_curso']) ? (int) $_GET['id_curso'] : 0;
+//echo $idCurso;
 
-//2 - Saída - Lista de Disciplinas em JSON
-$disciplinaController = new DisciplinaController();
-$disciplinas = $disciplinaController->listarPorCurso($idCurso);
+//2- Saída
+$disciplinaCont = new DisciplinaController();
+$disciplinas = $disciplinaCont->listarPorCurso($idCurso);
 
-$lista = [];
-foreach ($disciplinas as $d) {
-    $lista[] = ["id" => $d->getId(), "texto" => (string) $d];
-}
+echo json_encode($disciplinas, 
+                JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
-echo json_encode($lista);

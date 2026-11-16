@@ -65,6 +65,13 @@ require_once(__DIR__ . "/../include/menu.php");
             </div>
 
             <div>
+                <label for="selDisciplina" class="form-label">Disciplina: </label>
+                <select id="selDisciplina" name="disciplina" class="form-control"
+                    idSelecionado: <?= $aluno && $turma ->getDisciplina() ? $turma->getDisciplina()->getId() : 0 ?> >  
+                </select>
+            </div>
+
+            <div>
                 <input type="hidden" name="id" 
                     value="<?= $aluno ? $aluno->getId() : 0 ?>">
             </div>
