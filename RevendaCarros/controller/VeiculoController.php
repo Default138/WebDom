@@ -2,6 +2,7 @@
 #Classe Controller para o model de Veiculo
 
 require_once(__DIR__ . "/../dao/VeiculoDAO.php");
+require_once(__DIR__ . "/../dao/ModeloDAO.php");
 require_once(__DIR__ . "/../model/Veiculo.php");
 require_once(__DIR__ . "/../service/VeiculoService.php");
 require_once(__DIR__ . "/../service/ArquivoService.php");
@@ -9,11 +10,13 @@ require_once(__DIR__ . "/../service/ArquivoService.php");
 class VeiculoController {
 
     private VeiculoDAO $veiculoDAO;
+    private ModeloDAO $modeloDAO;
     private VeiculoService $veiculoService;
     private ArquivoService $arquivoService;
 
     public function __construct() {
         $this->veiculoDAO = new VeiculoDAO();
+        $this->modeloDAO = new ModeloDAO();
         $this->veiculoService = new VeiculoService();
         $this->arquivoService = new ArquivoService();
     }
@@ -45,6 +48,7 @@ class VeiculoController {
     }
 
     //Salva (id = 0) ou atualiza (id > 0). Retorna o array de erros (vazio = sucesso)
+    //O modelo chega como TEXTO digitado (nome + categoria + marca dentro do objeto Modelo).
     //Imagem do veículo (opcional), por ordem de prioridade:
     //  1) $arquivoImagem = arquivo enviado do computador ($_FILES)
     //  2) $urlImagem     = link da imagem
@@ -53,6 +57,12 @@ class VeiculoController {
     public function gravar(Veiculo $veiculo, ?array $arquivoImagem = null,
                            ?string $urlImagem = null, bool $removerImagem = false) {
         $veiculo->setPlaca($this->veiculoService->normalizarPlaca($veiculo->getPlaca()));
+
+        //Nome do modelo digitado: tira espaços sobrando antes de validar
+        if($veiculo->getModelo()) {
+            $veiculo->getModelo()->setNome(
+                $this->veiculoService->normalizarNomeModelo($veiculo->getModelo()->getNome()));
+        }
 
         //Imagem que já está salva no banco (ao editar)
         $imagemAtual = null;
@@ -77,6 +87,19 @@ class VeiculoController {
         $erroPlaca = $this->verificarPlaca($veiculo->getPlaca(), $veiculo->getId());
         if($erroPlaca)
             return array($erroPlaca);
+
+        //Modelo digitado: reaproveita o modelo já cadastrado (mesma marca, nome e categoria)
+        //ou cadastra um novo. Assim o veículo continua ligado a um modelo pelo id_modelo.
+        $modelo = $veiculo->getModelo();
+        $modeloExistente = $this->modeloDAO->find(
+            $modelo->getNome(), $modelo->getMarca()->getId(), $modelo->getCategoria());
+        if($modeloExistente) {
+            $veiculo->setModelo($modeloExistente);
+        } else {
+            $erroModelo = $this->modeloDAO->save($modelo);
+            if($erroModelo)
+                return array($erroModelo);
+        }
 
         //Define a imagem final do veículo
         $novoArquivo = null; //nome do arquivo salvo agora (para apagar se o banco falhar)

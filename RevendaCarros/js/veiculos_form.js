@@ -1,56 +1,72 @@
 // Formulário de veículos - funcionalidades AJAX (XMLHttpRequest)
-//  1) Carregar o select de modelos conforme a marca  (GET, JSON)
-//  2) Validar a placa enquanto digita                (GET, texto)
-//  3) Gravar o veículo no banco                       (POST, texto)
+//  1) Sugerir os modelos já cadastrados da marca no campo Modelo (GET, JSON)
+//  2) Validar a placa enquanto digita                            (GET, texto)
+//  3) Gravar o veículo no banco                                   (POST, texto)
 
 const urlBase = document.getElementById("confUrlBase").dataset.urlBase;
 
-const form       = document.getElementById("frmVeiculo");
-const selMarca   = document.getElementById("selMarca");
-const selModelo  = document.getElementById("selModelo");
-const selCor     = document.getElementById("selCor");
-const txtPlaca   = document.getElementById("txtPlaca");
-const txtAno     = document.getElementById("txtAno");
-const txtPreco   = document.getElementById("txtPreco");
-const divPlacaMsg = document.getElementById("divPlacaMsg");
-const divMsgErro  = document.getElementById("divMsgErro");
-const btnGravar   = document.getElementById("btnGravar");
-const idVeiculo   = document.getElementById("hidId").value;
+const form         = document.getElementById("frmVeiculo");
+const selMarca     = document.getElementById("selMarca");
+const txtModelo    = document.getElementById("txtModelo");
+const selCategoria = document.getElementById("selCategoria");
+const listaModelos = document.getElementById("listaModelos");
+const spnModeloQtd = document.getElementById("spnModeloQtd");
+const selCor       = document.getElementById("selCor");
+const txtPlaca     = document.getElementById("txtPlaca");
+const txtAno       = document.getElementById("txtAno");
+const txtPreco     = document.getElementById("txtPreco");
+const divPlacaMsg  = document.getElementById("divPlacaMsg");
+const divMsgErro   = document.getElementById("divMsgErro");
+const btnGravar    = document.getElementById("btnGravar");
+const idVeiculo    = document.getElementById("hidId").value;
 
-// ---------- 1) Select de modelos ----------
-function criarOpcao(valor, texto, selecionado) {
-    const op = document.createElement("option");
-    op.value = valor;
-    op.textContent = texto;
-    if (String(valor) === String(selecionado))
-        op.selected = true;
-    selModelo.appendChild(op);
+// ---------- 1) Campo Modelo (texto) com sugestões via AJAX ----------
+let modelosDaMarca = []; // modelos já cadastrados para a marca escolhida
+
+function idMarcaAtual() {
+    return parseInt(selMarca.value, 10) || 0;
 }
 
 function carregarModelos() {
-    const idMarca = selMarca.value;
-    const idSelecionado = selModelo.dataset.idSelecionado;
+    const idMarca = idMarcaAtual();
 
-    selModelo.innerHTML = "";
-    criarOpcao(0, idMarca > 0 ? "---Selecione---" : "Escolha a marca primeiro");
+    listaModelos.innerHTML = "";
+    modelosDaMarca = [];
+    txtModelo.disabled = idMarca <= 0;
+    txtModelo.placeholder = idMarca > 0 ? "Digite o modelo" : "Escolha a marca primeiro";
     atualizarPreview();
     if (idMarca <= 0) return;
 
     const xhttp = new XMLHttpRequest();
     xhttp.open("GET", urlBase + "/api/lista_modelos.php?id_marca=" + idMarca);
     xhttp.onload = function () {
-        const modelos = JSON.parse(xhttp.responseText);
-        modelos.forEach(m => criarOpcao(m.id, m.nome + " (" + m.categoria + ")", idSelecionado));
-        atualizarPreview();
+        // Ignora a resposta se deu erro ou se o usuário já trocou de marca
+        if (xhttp.status !== 200 || idMarca !== idMarcaAtual()) return;
+
+        modelosDaMarca = JSON.parse(xhttp.responseText);
+        modelosDaMarca.forEach(m => {
+            const op = document.createElement("option");
+            op.value = m.nome;        // texto que vai para o campo
+            op.label = m.categoria;   // aparece ao lado da sugestão
+            listaModelos.appendChild(op);
+        });
     };
     xhttp.send();
 }
 
-selMarca.addEventListener("change", function () {
-    selModelo.dataset.idSelecionado = 0; // trocou a marca: limpa a seleção anterior
-    carregarModelos();
+selMarca.addEventListener("change", carregarModelos);
+
+txtModelo.addEventListener("input", function () {
+    spnModeloQtd.textContent = txtModelo.value.length;
+
+    // Se o nome digitado é de um modelo já cadastrado, preenche a categoria dele
+    const nome = txtModelo.value.trim().toLowerCase();
+    const iguais = modelosDaMarca.filter(m => m.nome.toLowerCase() === nome);
+    if (iguais.length === 1)
+        selCategoria.value = iguais[0].categoria;
+
+    atualizarPreview();
 });
-selModelo.addEventListener("change", atualizarPreview);
 
 // ---------- 2) Validação da placa ----------
 let placaOk = false;
@@ -98,11 +114,9 @@ function atualizarPreview() {
     document.getElementById("cardPreview").style.setProperty("--car", opCor.dataset.hex);
 
     const opMarca = selMarca.options[selMarca.selectedIndex];
-    const opModelo = selModelo.options[selModelo.selectedIndex];
     document.getElementById("prevMarca").textContent =
         selMarca.value > 0 ? opMarca.textContent.trim() : "Marca";
-    document.getElementById("prevModelo").textContent =
-        opModelo && opModelo.value > 0 ? opModelo.textContent.replace(/\s*\(.*\)$/, "") : "Modelo";
+    document.getElementById("prevModelo").textContent = txtModelo.value.trim() || "Modelo";
     document.getElementById("prevCor").textContent = selCor.value || "Cor";
     document.getElementById("prevAno").textContent = txtAno.value || "Ano";
 

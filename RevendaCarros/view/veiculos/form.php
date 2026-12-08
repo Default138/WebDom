@@ -16,6 +16,8 @@ require_once(__DIR__ . "/../include/menu.php");
 $marcas = (new MarcaController())->listar();
 $editando = $veiculo && $veiculo->getId() > 0;
 $corAtual = $veiculo ? $veiculo->getCor() : null;
+$nomeModelo = $veiculo && $veiculo->getModelo() ? (string) $veiculo->getModelo()->getNome() : '';
+$categoriaAtual = $veiculo && $veiculo->getModelo() ? $veiculo->getModelo()->getCategoria() : null;
 $temImagem = $veiculo && $veiculo->getImagem();
 $imagemLink = $temImagem && $veiculo->imagemEhLink();
 ?>
@@ -60,10 +62,25 @@ $imagemLink = $temImagem && $veiculo->imagemEhLink();
                     </select>
                 </div>
 
+                <!-- Modelo digitado. As sugestões (datalist) vêm via AJAX conforme a marca -->
                 <div class="col-md-6">
-                    <label for="selModelo" class="form-label">Modelo</label>
-                    <select id="selModelo" name="modelo" class="form-select"
-                        data-id-selecionado="<?= $veiculo && $veiculo->getModelo() ? $veiculo->getModelo()->getId() : 0 ?>">
+                    <label for="txtModelo" class="form-label">Modelo</label>
+                    <input type="text" id="txtModelo" name="modelo" list="listaModelos"
+                        maxlength="<?= Modelo::NOME_MAX ?>" autocomplete="off"
+                        class="form-control" placeholder="Digite o modelo"
+                        value="<?= h($nomeModelo) ?>" />
+                    <datalist id="listaModelos"></datalist>
+                    <div class="form-text"><span id="spnModeloQtd"><?= mb_strlen($nomeModelo) ?></span>/<?= Modelo::NOME_MAX ?> caracteres</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="selCategoria" class="form-label">Categoria</label>
+                    <select id="selCategoria" name="categoria" class="form-select">
+                        <option value="">---Selecione---</option>
+                        <?php foreach(Modelo::CATEGORIAS as $cat): ?>
+                            <option value="<?= h($cat) ?>"
+                                <?= $categoriaAtual === $cat ? 'selected' : '' ?>><?= h($cat) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
 
@@ -87,7 +104,7 @@ $imagemLink = $temImagem && $veiculo->imagemEhLink();
                     </div>
                 </div>
 
-                <div class="col-12">
+                <div class="col-md-6">
                     <label for="txtPreco" class="form-label">Preço</label>
                     <div class="input-group">
                         <span class="input-group-text">R$</span>

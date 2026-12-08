@@ -7,6 +7,9 @@ class Modelo implements JsonSerializable {
 
     public const CATEGORIAS = ["Hatch", "Sedan", "SUV", "Picape", "Esportivo"];
 
+    //Limite de caracteres do nome do modelo digitado (a coluna no banco comporta até 50)
+    public const NOME_MAX = 30;
+
     private ?int $id;
     private ?string $nome;
     private ?string $categoria;
